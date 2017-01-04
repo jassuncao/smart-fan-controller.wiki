@@ -2,7 +2,9 @@
 
 ## A bit of story.
 This project originated from a request of my girlfriend. She needed a bathroom fan for her new house but she wanted to avoid the ones that run everytime the light is turned on. We looked for fans with timer or humidity sensors in our local stores, but all them were big for the existing hole. The ones that fitted, were the basic ones we were trying to avoid. 
+
 I decided for one of the basic ones, and then noticed it had a small compartment with a plastic cover. The cover featured a small window, suggesting it was designed for a sensor. This gave me the idea of making a fan controller that could fit inside the compartment, and make use of the small window for a humidity sensor.
+
 [INSERT PHOTO OF THE FAN]
 
 ## Requirements
