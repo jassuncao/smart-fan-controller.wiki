@@ -1,18 +1,16 @@
 # Introduction
 
 ## A bit of story.
-This project came from a request of my girlfriend. She needed a bathroom fan for her new house but she wanted to avoid the ones that run everytime the light is turned on.
-We looked for fans with timer or humidity sensors in our local home improvements stores, but the only ones that fitted in the existing hole in the wall were the basic ones where the fan is activated when the light is turned on.
-I noticed that one of fans with a diameter matching the hole in the wall had a compartment where the cover included a small window. This suggested the manufacturer of the fan might have a different model of the fan with the features we were looking for.
-Unable to find other models of that fan I decided to buy the basic version and make my own controller for the fan.
+This project originated from a request of my girlfriend. She needed a bathroom fan for her new house but she wanted to avoid the ones that run everytime the light is turned on. We looked for fans with timer or humidity sensors in our local stores, but all them were big for the existing hole. The ones that fitted, were the basic ones we were trying to avoid. 
+I decided for one of the basic ones, and then noticed it had a small compartment with a plastic cover. The cover featured a small window, suggesting it was designed for a sensor. This gave me the idea of making a fan controller that could fit inside the compartment, and make use of the small window for a humidity sensor.
 [INSERT PHOTO OF THE FAN]
 
 ## Requirements
 
-The requirements for the controller were the following.
+The initial requirements for the controller were the following.
 * Fit inside the compartment provided by the fan.
-* Feature a humidity sensor to activate the fan everytime the room reaches a high level of humidity.
-* Adjust the humidity threshold that triggers the fan.
+* Feature a humidity sensor to activate the fan depending on the level of humidity.
+* Adjustable humidity threshold
 
 I spent some time thinking of ways that could be used to set the humidity threshold when the idea of using the light of the bathroom come to my mind. 
 This way there wouldn't be no need to use a ladder to fiddle with the fan or the need for a remote control.
