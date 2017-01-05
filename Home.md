@@ -60,7 +60,7 @@ The power for the microcontroller and sensors is provided by a transform-less po
 A voltage divider with a zener is used to reduce the mains voltage to approximately 5V. This provides a relatively stable output as long as the as the output load is kept below the zener current.
 
 The voltage divider uses a dropper capacitor and a resistor as input impedance. The dropper capacitor provides most of the input impedance and the resistor limits the inrush current. If the input impedance was purely resistive we would have considerable losses as heat, a side effect less noticeable with this arrangement.
-One disadvantage is that we need to use a capacitor with high capacitance and a high voltage rating. Capacitors with these two characteristics are not small and space is not a commodity in abundance in the choose enclosure.
+One disadvantage is that we need to use a capacitor with high capacitance and a high voltage rating. Capacitors with these two characteristics are not small and space is not a commodity in abundance in the fan enclosure.
 
 Rectification is performed with a single diode, meaning we get half wave rectification. This is less efficient in terms of output current but allows direct driving of the triac, making the use of a optocoupler or optotriac unnecessary.
 If a full wave rectifier was used, the microcontroller and the triac would not share a common reference. With the full wave rectifier, the microcontroller's ground would be provided by 
@@ -105,6 +105,14 @@ As mentioned before, other triacs were tested before the BTA204-800E was chosen.
 
 ## Sensors
 
+Two sensors are used. A humidity sensor module and a light dependent resistor (LDR).
+
+For the humidity sensor is used the ubiquitous DHT11. This module has limited precision (+/-5%) and limited range (from 20% to 80%). These characteristics are enough for the requirements of a bathroom fan. If more precision is needed, replacing the DHT11 with is bigger brother DHT22, can be an option.
+This module features a non-standard one wire interface used by the microcontroller to acquire humidity and temperature readings. 
+
+A voltage divider made of a LDR and a fixed resistor provides a voltage that varies accordingly to the amount of light. This voltage is ....
+
+## Zero cross detection
 
 # Software
 * Zero cross detection
