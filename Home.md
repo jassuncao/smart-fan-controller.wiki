@@ -1,19 +1,24 @@
 # Introduction
 
 ## A bit of story.
-This project originated from a request of my girlfriend. She needed a bathroom fan for her new house but she wanted to avoid the ones that run everytime the light is turned on. We looked for fans with timer or humidity sensors in our local stores, but all them were big for the existing hole. The ones that fitted, were the basic ones we were trying to avoid. 
+This project originated from a request of my girlfriend. She needed a bathroom fan for her new house but she wanted to avoid the ones that run every time the light is turned on. 
+We looked for fans with timer or humidity sensors in our local stores, but all them were big for the existing hole. The ones that fitted, were the basic ones we were trying to avoid. 
 
-I decided for one of the basic ones, and then noticed it had a small compartment with a plastic cover. The cover featured a small window, suggesting it was designed for a sensor. This gave me the idea of making a fan controller that could fit inside the compartment, and make use of the small window for a humidity sensor.
+I decided for one of the basic ones, and then noticed it had a small compartment with a plastic cover. 
+The cover featured a small window, suggesting it was designed for a sensor. 
+This gave me the idea of making a fan controller that could fit inside the compartment, and make use of the small window for a humidity sensor.
 
 [INSERT PHOTO OF THE FAN]
 
 ## Requirements
 
-The initial requirements for the controller were the following.
+The initial requirements for the fan controller were the following:
 * Fit inside the compartment provided by the fan.
 * Feature a humidity sensor to activate the fan depending on the level of humidity.
-* Adjustable humidity threshold
+* Low power consumption.
+* Adjustable humidity threshold.
 
+The ability to set the humidity threshold triggered a new requirement
 I spent some time thinking of ways that could be used to set the humidity threshold when the idea of using the light of the bathroom come to my mind. 
 This way there wouldn't be no need to use a ladder to fiddle with the fan or the need for a remote control.
 After analyzing various options, I decided to use the following scheme to configure the humidity threshold.
@@ -24,14 +29,35 @@ After analyzing various options, I decided to use the following scheme to config
 
 # The hardware
 
-## The microcontroller
-Reasons behind the choice of microcontroller
+The hardware can be divided in the following major blocks:
+* Power supply
+* Humidity sensor module
+* Light sensor
+* Motor control
+* Zero cross detection
+* Microcontroller
 
-## Block diagram
+The power supply reduces the mains voltage (220V AC) to a suitable voltage for use by the microcontroller and the humidity sensor module.
+
+The humidity sensor module has built in all the electronics needed for relative humidity acquisition. This includes the actual humidity sensor element, temperature sensor, and interface logic. The module provides a one wire interface used for humidity and temperature readings.
+
+A light-dependent resistor (LDR) is used as light sensor and feeds one ADC input of the microcontroller.
+
+The fan motor is driven using a TRIAC. A TRIAC is a cheaper and smaller alternative to a relay, another common device used to drive AC loads.
+
+Zero cross detection is used for triggering the TRIAC and as a time source.
+
+[Block diagram]
+
+## The microcontroller
+
+This project uses Atmel's ATtiny13 microcontroller. The reasons behind this choice were physical size and availability in my home lab.
+The ATtiny13 microcontroller, can run at up to 20 MHz and features 1 KByte of flash and six I/O pins in an eight pin package. 
+The number of of I/O pins exceeds the requirements and leaves us with two spare pins. One of these spare pins is used to drive a feedback LED introduced later on.
 
 ## Power supply
-The power for the microcontroller and sensors is provided by a transformless power supply.
-A voltage divider with a zener is used to reduce the mains voltage to aproximately 5V. This provides a relatively stable output as long as the as the output load is kept below the zener current.
+The power for the microcontroller and sensors is provided by a transform-less power supply.
+A voltage divider with a zener is used to reduce the mains voltage to approximately 5V. This provides a relatively stable output as long as the as the output load is kept below the zener current.
 
 The voltage divider uses a dropper capacitor and a resistor as input impedance. The dropper capacitor provides most of the input impedance and the resistor limits the inrush current. If the input impedance was purely resistive we would have considerable losses as heat, a side effect less noticeable with this arrangement.
 One disadvantage is that we need to use a capacitor with high capacitance and a high voltage rating. Capacitors with these two characteristics are not small and space is not a commodity in abundance in the choose enclosure.
@@ -44,7 +70,19 @@ Finally two electrolytic capacitors are used to reduce ripple and stabilize the 
 The values for the capacitor and the resistor were obtained using a spreadsheet provided by Designer Circuits LLC. This spreadsheet is a companion to the excelent design note "Transformerless Power Supply Design". Microchip Application Note AN954 was used initially but the equations presented in that document were not clear and the results from simulation didn't match the calculations. 
 
 ## Triac control 
-After some failed experiments with other types of triacs, I ended using the BTA204-800E. This triac is part of NXP 3Q Hi-Com Triac  family and offers the following benefits:
+
+Ideally,triacs should be triggered when the current is at its lowest value. For pure resistive loads, where the current is in phase with the voltage, the triac should be triggered when the voltage crosses zero.
+In the case of a fan motor, or any other kind of device that involves coils, we have an inductive load. 
+These kinds of loads introduce a phase shift in the current relative to the voltage. For practical purposes, the instant where current is zero will be delayed relatively to the instant the voltage is zero. This means that for inductive loads, instead of zero voltage detection we should use zero current detection.
+
+A possible approach to zero current detection is the use of a shunt resistor and a operational amplifier to measure the current. This approach not only introduces a new IC with specific power requirements, but also additional components. Since PCB real estate is not abundant, the approach was discarded.
+Another approach suggested in a NXP application note (AN467) is to monitor the triac gate voltage with respect to the T1 terminal. This can be achieved with a few resistors and a window comparator. Some microcontrollers include a window comparator, but that is not the case for the ATtiny13. Adding an external window comparator IC was also discarded due to space restrictions.
+
+Exhausted the possibilities, I decided to use zero voltage crossing and hope the EMI noise and power losses would be minimal.
+
+To reduce the power needed to trigger the triac a simple trick is used. Instead of driving the gate continuously, the gate is driven with a pulse train. With this we can achieve a reduction of the power required to driver the triac.
+
+After some failed experiments with other types of triacs, I ended using the BTA204-800E. This triac is part of NXP 3Q Hi-Com Triac family and offers the following benefits:
 
 * 3Q technology for improved noise immunity
 * Direct triggering from low power drivers and logic ICs
@@ -54,26 +92,15 @@ After some failed experiments with other types of triacs, I ended using the BTA2
 * Sensitive gate for easy logic level triggering
 * Triggering in three quadrants only
 
+Thanks to this characteristics is possible to drive the triac directly with a microcontroller pin. 
+It also eliminates the need for a snubber network. A snubber network reduces the side effects produced when driving inductive loads. It is made of a RC circuit in parallel with the load. 
+Due to the size of a capacitor rated for 220V AC, it would be quite difficult to fit all inside.
 
-Thanks to this caracteristics is possible to connect the triac almost directly (a resistor is still needed) to a microcontroller pin and we avoid the need for a snubber network to minimize the effects produced when driving an inductive load.
-One disadvantage of this Triac is that it can only be triggered in three quadrants.
+One disadvantage of this Triac is that it can only be triggered in three quadrants. The 3+ quadrant (T2-, G+) can't be used, meaning we can't drive the gate with a circuit that sources current. Instead we need a circuit that sinks current. In practical terms, we can see the triac gate as a active low pin. This is not an issue because most digital output pins can sink more current that they can source current.
+
 [Include figure from NXP three-quadrant_NXP Hi-Com triacs]
 
-"Three-quadrant triacs do not trigger in the 3+ quadrant (T2-, G+), so they cannot be driven by a gate drive circuit that sources current. This does not matter for the vast majority of IC drive circuits, which are configured to sink current. This is because they
-can sink more current, more easily than they can source current. This certainly holds true for microcontrollers and logic ICs."
-
-
-Ideally, triacs should be triggered when the current is at its lowest value. For pure resistive loads, the current is in phase with the voltage, meaning we should trigger the triac when the mains voltage crosses zero.
-In this case we are driving an inductive load, where the current will not be in phase with the voltage. In this situation the point where current crosses zero will be delayed relatively to the instant the voltage crosses zero.
-This means we need to use zero current detection to drive inductive loads correctly. Unfortunately, zero current detection requires a more complex circuit than the one used for voltage zero crossing. 
-One possible approach is the use of a shunt resistor and a operational amplifier to measure the current. Another approach suggested in NXP AN467 is to monitor the triac gate voltage with respect to T1. This can be achieved with a few resistors and a window comparator. 
-Since the microcontroller choosen doesn't include a window comparator and PCB real estate is not abundant, I decided to go with voltage zero crossing and hope the EMI noise and power losses would be minimal.
-
-To reduce the power needed to trigger the triac a simple trick is used. Instead of driving the gate continuously, the gate is driven with a pulse train, achieving a redunction of the power required to
-driver the triac.
-
-As mentioned in the beginning of this section, other triacs were used initally. These worked during tests performed with 20V AC and a incandescent lamp as a load, but when using mains voltage and the actual
-fan I experiencied unstable behavior or a completely inability to rotate the fan. I assumed this instability was caused by noise due to the lack of a snubbler network.
+As mentioned before, other triacs were tested before the BTA204-800E was chosen. They worked fine during tests with 20V AC and a incandescent lamp as a load, but not so fine when using the actual fan. I experienced unstable behavior or a completely inability to rotate the fan, that I assume was caused by noise due to lack of a snubber network.
 
 
 ## Sensors
