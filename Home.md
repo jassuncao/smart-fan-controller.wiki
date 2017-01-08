@@ -110,13 +110,56 @@ Two sensors are used. A humidity sensor module and a light dependent resistor (L
 For the humidity sensor is used the ubiquitous DHT11. This module has limited precision (+/-5%) and limited range (from 20% to 80%). These characteristics are enough for the requirements of a bathroom fan. If more precision is needed, replacing the DHT11 with is bigger brother DHT22, can be an option.
 This module features a non-standard one wire interface used by the microcontroller to acquire humidity and temperature readings. 
 
-A voltage divider made of a LDR and a fixed resistor provides a voltage that varies accordingly to the amount of light. This voltage is ....
+A voltage divider made of a LDR and a fixed resistor provides a voltage that varies accordingly to the amount of light. This voltage is feed into a analog input of the microcontroller and converted into a digital value.
 
 ## Zero cross detection
 
 # Software
 * Zero cross detection
 * Triac firing
+
 * "User interface" 
-* Sensors
+
+## Sensors
+
+### DHT111
+
+The code used to read humidity values is based on a open source library developed by Angus Gratton (original source: https://github.com/projectgus/flatdrier).
+Some minor changes were made to reduce the size of the compiled code. For example, the number of invocations of external functions was reduced, some portions of the code have been reorganized, and a few simplifications were used to make the job of the compiler easier.
+
+When the compiler translates a C function invocation, the resulting assembly code is composed of three sections. The function prologue, the call of the routine implementing the function, and a function epilogue. Of these, the function prologue is the one that usually uses more instructions, with an amount depending on the number of arguments. By reducing the number of invocations we can save a few precious bytes. This was done in the function used to read bits sent by the DHT11. 
+
+The original library uses the following portion of code to store the bits sent by the DHT11:
+
+	...
+	for(int8_t bit = 7; bit >= 0; bit--) {
+	  if(!listen_edge(false, 20, 80)) // 50us bit prelude
+		return bad_bit_prelude;
+	  uint8_t bit_length = listen_edge(true, 10, 90); // bit signal - 26-28us for 0 70us for 1
+	  if(!bit_length)
+		return bad_bit_data_pause; // invalid data pulse
+	  if(bit_length > 30)
+		raw.bytes[byte] |= _BV(bit);
+	}
+	...
+
+And this is the new code used for the same purpose.
+	...
+	uint8_t aux = 0;	
+	for(uint8_t bit = 0; bit < 8; bit++) {
+		int8_t b = read_bit();
+		if(b < 0){
+			return bad_bit_data_pause; // invalid data pulse
+		}
+		
+		aux = aux << 1;
+		aux |= b & 0x01;
+	}
+	raw.bytes[byte] = aux;
+	...
+
+The number of if statements inside the for loop have been reduced to one. This eliminates a couple of instructions used to test and branch.
+
+By using an auxiliary variable we reduced the overhead of accessing the `raw.bytes` array. In the original code, a few additional instructions are needed to fetch the contents of the array position from RAM into a register. In the new code this is not needed. The compiler translates the auxiliary variable into a register that is used directly during logic operations. After the for finishes, the contents of this register is stored into RAM.
+	
 * Size optimizations
